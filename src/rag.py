@@ -18,6 +18,8 @@ from .config import (
     TOP_K_RESULTS,
     SIMILARITY_THRESHOLD,
     SYSTEM_PROMPT,
+    DEFAULT_CONTEXT,
+    get_context_paths,
 )
 from .embeddings import EmbeddingModel
 
@@ -28,22 +30,32 @@ logger = logging.getLogger(__name__)
 class RAGChatbot:
     """RAG-based chatbot using Groq and FAISS"""
 
-    def __init__(self):
-        """Initialize the RAG chatbot"""
+    def __init__(self, context: str = DEFAULT_CONTEXT):
+        """
+        Initialize the RAG chatbot
+
+        Args:
+            context: Context/namespace for this chatbot
+        """
+        self.context = context
+
         # Initialize embedding model
         self.embedding_model = EmbeddingModel()
 
         # Initialize Groq client
         self.groq_client = Groq(api_key=GROQ_API_KEY)
 
+        # Get context-specific paths
+        self.index_path, self.metadata_path = get_context_paths(context)
+
         # Load FAISS index and metadata
         try:
-            self.index = faiss.read_index(str(FAISS_INDEX_PATH))
-            with open(FAISS_METADATA_PATH, 'rb') as f:
+            self.index = faiss.read_index(str(self.index_path))
+            with open(self.metadata_path, 'rb') as f:
                 self.metadata = pickle.load(f)
-            logger.info(f"Loaded FAISS index with {len(self.metadata)} documents")
+            logger.info(f"[{self.context}] Loaded FAISS index with {len(self.metadata)} documents")
         except Exception as e:
-            logger.error(f"Failed to load FAISS index: {str(e)}")
+            logger.error(f"[{self.context}] Failed to load FAISS index: {str(e)}")
             logger.error("Please run ingestion first: python -m src.ingest")
             raise
 

@@ -19,6 +19,8 @@ from .config import (
     FAISS_METADATA_PATH,
     CHUNK_SIZE,
     CHUNK_OVERLAP,
+    DEFAULT_CONTEXT,
+    get_context_paths,
 )
 from .embeddings import EmbeddingModel
 
@@ -29,14 +31,23 @@ logger = logging.getLogger(__name__)
 class PDFIngestor:
     """Handle PDF document ingestion to FAISS"""
 
-    def __init__(self):
-        """Initialize the PDF ingestor"""
+    def __init__(self, context: str = DEFAULT_CONTEXT):
+        """
+        Initialize the PDF ingestor
+
+        Args:
+            context: Context/namespace for this ingestor
+        """
+        self.context = context
         self.embedding_model = EmbeddingModel()
         self.text_splitter = RecursiveCharacterTextSplitter(
             chunk_size=CHUNK_SIZE,
             chunk_overlap=CHUNK_OVERLAP,
             length_function=len,
         )
+
+        # Get context-specific paths
+        self.index_path, self.metadata_path = get_context_paths(context)
 
         # Initialize or load FAISS index
         self.index = None
@@ -45,19 +56,19 @@ class PDFIngestor:
 
         self._load_or_create_index()
 
-        logger.info(f"FAISS index initialized with {len(self.metadata)} documents")
+        logger.info(f"[{self.context}] FAISS index initialized with {len(self.metadata)} documents")
 
     def _load_or_create_index(self):
         """Load existing FAISS index or create new one"""
-        if FAISS_INDEX_PATH.exists() and FAISS_METADATA_PATH.exists():
+        if self.index_path.exists() and self.metadata_path.exists():
             # Load existing index
             try:
-                self.index = faiss.read_index(str(FAISS_INDEX_PATH))
-                with open(FAISS_METADATA_PATH, 'rb') as f:
+                self.index = faiss.read_index(str(self.index_path))
+                with open(self.metadata_path, 'rb') as f:
                     self.metadata = pickle.load(f)
-                logger.info("Loaded existing FAISS index")
+                logger.info(f"[{self.context}] Loaded existing FAISS index")
             except Exception as e:
-                logger.warning(f"Error loading index: {e}. Creating new index.")
+                logger.warning(f"[{self.context}] Error loading index: {e}. Creating new index.")
                 self._create_new_index()
         else:
             self._create_new_index()
@@ -71,10 +82,10 @@ class PDFIngestor:
 
     def _save_index(self):
         """Save FAISS index and metadata to disk"""
-        faiss.write_index(self.index, str(FAISS_INDEX_PATH))
-        with open(FAISS_METADATA_PATH, 'wb') as f:
+        faiss.write_index(self.index, str(self.index_path))
+        with open(self.metadata_path, 'wb') as f:
             pickle.dump(self.metadata, f)
-        logger.info("FAISS index saved to disk")
+        logger.info(f"[{self.context}] FAISS index saved to disk")
 
     def load_pdf(self, pdf_path: Path) -> List:
         """

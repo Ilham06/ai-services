@@ -27,9 +27,29 @@ if not GROQ_API_KEY:
 LLM_MODEL = "llama-3.1-8b-instant"  # Updated to active model
 EMBEDDING_MODEL = "all-MiniLM-L6-v2"
 
-# FAISS Configuration
+# FAISS Configuration (Default context)
+DEFAULT_CONTEXT = "default"
 FAISS_INDEX_PATH = VECTOR_DB_DIR / "faiss_index.bin"
 FAISS_METADATA_PATH = VECTOR_DB_DIR / "metadata.pkl"
+
+# Multi-Context Configuration
+def get_context_paths(context_name: str = DEFAULT_CONTEXT):
+    """
+    Get FAISS paths for a specific context
+
+    Args:
+        context_name: Name of the context
+
+    Returns:
+        Tuple of (index_path, metadata_path)
+    """
+    context_dir = VECTOR_DB_DIR / context_name
+    context_dir.mkdir(exist_ok=True, parents=True)
+
+    return (
+        context_dir / "faiss_index.bin",
+        context_dir / "metadata.pkl"
+    )
 
 # Text Splitter Configuration
 CHUNK_SIZE = 1000
