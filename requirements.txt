@@ -1,0 +1,18 @@
+# Core dependencies
+groq
+faiss-cpu
+sentence-transformers
+langchain
+langchain-community
+
+# PDF processing
+pypdf
+
+# Utilities
+python-dotenv
+pickle-mixin
+
+# Additional dependencies (will auto-install compatible versions)
+torch
+numpy
+tqdm
